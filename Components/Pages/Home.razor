@@ -1,0 +1,791 @@
+@page "/"
+@rendermode InteractiveServer
+@inject FoundationService Foundation
+
+<PageTitle>Hope Foundation — Together We Can Change Lives</PageTitle>
+
+<div id="top" class="page-wrapper">
+    <!-- Top Espresso Utility Bar -->
+    <div class="top-bar">
+        <div class="container top-bar-inner">
+            <div class="top-bar-contact">
+                <a href="tel:+923001234567" class="top-bar-link">
+                    <span class="top-bar-dot" aria-hidden="true">&#9742;</span>
+                    <span>+92 300 1234567</span>
+                </a>
+                <a href="mailto:info@hopefoundation.org" class="top-bar-link">
+                    <span class="top-bar-dot" aria-hidden="true">&#9993;</span>
+                    <span>info@hopefoundation.org</span>
+                </a>
+            </div>
+            <div class="top-bar-social">
+                <span class="top-bar-label">Registered Humanitarian Trust</span>
+                <span class="top-bar-divider" aria-hidden="true">|</span>
+                <a href="#partners-section" class="top-bar-link">Associated Partners (@_allPartnerCount)</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sticky Ivory Header & Single-Page Navigation -->
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="#top" class="brand-lockup" aria-label="Hope Foundation Home">
+                <span class="brand-icon-wrap">
+                    <CauseIcon Name="brand-hands" CssClass="brand-icon" />
+                </span>
+                <span class="brand-text">
+                    <span class="brand-title">HOPE FOUNDATION</span>
+                    <span class="brand-tagline">Be the reason of someone's smile</span>
+                </span>
+            </a>
+
+            <nav class="main-nav" aria-label="Primary navigation">
+                <ul class="nav-list">
+                    <li><a href="#top" class="nav-link">Home</a></li>
+                    <li><a href="#causes-section" class="nav-link">Concern Sections</a></li>
+                    <li><a href="#donation-section" class="nav-link">Donate Now</a></li>
+                    <li><a href="#partners-section" class="nav-link">Other Partners</a></li>
+                    <li><a href="#impact-section" class="nav-link">Our Impact</a></li>
+                </ul>
+            </nav>
+
+            <div class="header-actions">
+                <a href="#donation-section" class="btn btn-coffee header-cta">
+                    <span>DONATE NOW</span>
+                    <CauseIcon Name="heart-small" CssClass="btn-heart" />
+                </a>
+                <button type="button"
+                        id="mobile-menu-toggle"
+                        class="mobile-menu-btn"
+                        aria-label="@(_isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu")"
+                        aria-expanded="@_isMobileMenuOpen.ToString().ToLowerInvariant()"
+                        aria-controls="mobile-nav-panel"
+                        @onclick="ToggleMobileMenu">
+                    <span class="menu-bars" aria-hidden="true">@(_isMobileMenuOpen ? "✕" : "☰")</span>
+                </button>
+            </div>
+        </div>
+
+        @if (_isMobileMenuOpen)
+        {
+            <nav id="mobile-nav-panel" class="mobile-nav-panel" aria-label="Mobile navigation">
+                <ul class="mobile-nav-list">
+                    <li><a href="#top" class="mobile-nav-link" @onclick="CloseMobileMenu">Home</a></li>
+                    <li><a href="#causes-section" class="mobile-nav-link" @onclick="CloseMobileMenu">Concern Sections</a></li>
+                    <li><a href="#donation-section" class="mobile-nav-link" @onclick="CloseMobileMenu">Donate Now</a></li>
+                    <li><a href="#partners-section" class="mobile-nav-link" @onclick="CloseMobileMenu">Other Partners</a></li>
+                    <li><a href="#impact-section" class="mobile-nav-link" @onclick="CloseMobileMenu">Our Impact</a></li>
+                </ul>
+            </nav>
+        }
+    </header>
+
+    <main>
+        <!-- Hero Section -->
+        <section class="hero-section" aria-labelledby="hero-heading">
+            <div class="container hero-grid">
+                <div class="hero-copy">
+                    <p class="hero-kicker">TOGETHER WE CAN</p>
+                    <h1 id="hero-heading" class="hero-title">CHANGE LIVES</h1>
+                    <p class="hero-subtitle">
+                        Your small donation can bring hope, smile and a better tomorrow for the needy —
+                        from <strong>Children Welfare Activity</strong> to dignified support for every <strong>Disabled Person</strong>.
+                    </p>
+                    <div class="hero-actions">
+                        <a href="#donation-section" class="btn btn-saddle">
+                            <span>DONATE NOW</span>
+                            <CauseIcon Name="heart-small" CssClass="btn-heart" />
+                        </a>
+                        <a href="#causes-section" class="btn btn-outline-brown">
+                            <span>CHOOSE A CAUSE</span>
+                            <span aria-hidden="true">&rsaquo;</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="hero-media">
+                    <div class="hero-photo-frame">
+                        <img src="images/hero-children.jpg"
+                             alt="Four smiling children representing Hope Foundation's children welfare and community care programs"
+                             width="1280"
+                             height="720"
+                             fetchpriority="high"
+                             class="hero-photo" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overlapping 3-Panel Action & Trust Strip (Theme Signature) -->
+            <div class="container action-strip-wrap">
+                <div class="action-strip">
+                    <!-- Panel 1: Dark Espresso CTA Card -->
+                    <article class="card-espresso">
+                        <CauseIcon Name="heart-outline" CssClass="espresso-icon" />
+                        <h2 class="espresso-title">MAKE A DIFFERENCE</h2>
+                        <p class="espresso-copy">Every act of generosity creates a lasting impact for families in need.</p>
+                        <a href="#donation-section" class="btn btn-caramel">
+                            <span>DONATE NOW</span>
+                            <CauseIcon Name="heart-small" CssClass="btn-heart" />
+                        </a>
+                    </article>
+
+                    <!-- Panel 2: Ivory 4-Pillar Trust Card -->
+                    <div class="card-trust" aria-label="Why donors trust Hope Foundation">
+                        <div class="trust-item">
+                            <CauseIcon Name="brand-hands" CssClass="trust-icon" />
+                            <h2 class="trust-heading">100% TRUSTED</h2>
+                            <p class="trust-desc">We ensure your donation reaches the right people.</p>
+                        </div>
+                        <div class="trust-item">
+                            <CauseIcon Name="handshake" CssClass="trust-icon" />
+                            <h2 class="trust-heading">TRANSPARENT</h2>
+                            <p class="trust-desc">Full transparency in our work and projects.</p>
+                        </div>
+                        <div class="trust-item">
+                            <CauseIcon Name="community" CssClass="trust-icon" />
+                            <h2 class="trust-heading">CHANGE LIVES</h2>
+                            <p class="trust-desc">Select your exact concern section directly.</p>
+                        </div>
+                        <div class="trust-item">
+                            <CauseIcon Name="shield-check" CssClass="trust-icon" />
+                            <h2 class="trust-heading">SECURE DONATION</h2>
+                            <p class="trust-desc">Verified channels &amp; instant donation receipt.</p>
+                        </div>
+                    </div>
+
+                    <!-- Panel 3: Ivory Quick-Donate Card -->
+                    <article class="card-quick-donate">
+                        <svg class="botanical-accent" viewBox="0 0 80 180" fill="none" aria-hidden="true">
+                            <path d="M58 172C48 122 50 68 62 12" stroke="#C9B097" stroke-width="1.4" stroke-linecap="round" />
+                            <path d="M55 144C42 138 34 128 31 118C43 121 51 130 55 144Z" stroke="#C9B097" stroke-width="1.2" />
+                            <path d="M54 114C66 105 72 95 75 84C63 89 56 99 54 114Z" stroke="#C9B097" stroke-width="1.2" />
+                            <path d="M53 88C40 81 33 70 30 58C42 62 49 72 53 88Z" stroke="#C9B097" stroke-width="1.2" />
+                            <path d="M56 58C67 50 73 40 76 30C65 34 58 43 56 58Z" stroke="#C9B097" stroke-width="1.2" />
+                            <path d="M59 34C48 28 43 19 42 10C52 14 57 22 59 34Z" stroke="#C9B097" stroke-width="1.2" />
+                        </svg>
+
+                        <h2 class="quick-title">EVERY DONATION COUNTS</h2>
+                        <p class="quick-subtitle">Choose amount and make an impact</p>
+
+                        <div class="quick-amounts" role="group" aria-label="Quick donation amounts">
+                            @foreach (var amount in _quickAmounts)
+                            {
+                                var isSelected = _request.AmountPkr == amount;
+                                <button type="button"
+                                        class="amount-chip @(isSelected ? "is-selected" : string.Empty)"
+                                        aria-pressed="@isSelected.ToString().ToLowerInvariant()"
+                                        @onclick="() => SelectPresetAmount(amount)">
+                                    PKR @amount.ToString("N0")
+                                </button>
+                            }
+                        </div>
+
+                        <p class="quick-concern-line">
+                            Selected Cause: <strong>@SelectedCategory.Name</strong>
+                        </p>
+
+                        <a href="#donation-section" class="btn btn-saddle quick-cta">
+                            <span>PROCEED TO DONATE</span>
+                            <CauseIcon Name="heart-small" CssClass="btn-heart" />
+                        </a>
+                        <p class="quick-security">Your donation is 100% secure &amp; audited</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Impact Statistics Strip (Dark Espresso) -->
+        <section id="impact-section" class="impact-bar" aria-label="Foundation live impact statistics">
+            <div class="container impact-grid">
+                <div class="impact-stat">
+                    <CauseIcon Name="community" CssClass="impact-icon" />
+                    <div>
+                        <p class="impact-number">@_impact.LivesImpacted.ToString("N0")+</p>
+                        <p class="impact-label">Lives Impacted</p>
+                    </div>
+                </div>
+                <div class="impact-stat">
+                    <CauseIcon Name="heart-outline" CssClass="impact-icon" />
+                    <div>
+                        <p class="impact-number">@_impact.ProjectsCompleted.ToString("N0")+</p>
+                        <p class="impact-label">Projects Completed</p>
+                    </div>
+                </div>
+                <div class="impact-stat">
+                    <CauseIcon Name="giving-hand" CssClass="impact-icon" />
+                    <div>
+                        <p class="impact-number">@_impact.DonorsWorldwide.ToString("N0")+</p>
+                        <p class="impact-label">Donors Worldwide</p>
+                    </div>
+                </div>
+                <div class="impact-stat">
+                    <CauseIcon Name="globe" CssClass="impact-icon" />
+                    <div>
+                        <p class="impact-number">@_impact.AreasServed+</p>
+                        <p class="impact-label">Areas We Serve</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- REQUIREMENT 1: Donation & Concern Section Selection -->
+        <section id="donation-section" class="section-parchment donation-section" aria-labelledby="donation-heading">
+            <div class="container">
+                <div class="section-header">
+                    <p class="section-eyebrow">DIRECT WELFARE GIVING</p>
+                    <h2 id="donation-heading" class="section-title">Select Your Concern Section &amp; Donate</h2>
+                    <p class="section-lead">
+                        Choose the exact humanitarian category you wish to support — such as <strong>Children Welfare Activity</strong>,
+                        <strong>Disabled Person</strong>, or another concern — before completing your contribution.
+                    </p>
+                </div>
+
+                <div class="donation-layout">
+                    <!-- Left Column: Interactive Concern Category List -->
+                    <div id="causes-section" class="causes-column">
+                        <div class="column-head">
+                            <h3 class="column-title">1. Concern Categories</h3>
+                            <span class="column-count">@_categories.Count categories available</span>
+                        </div>
+
+                        <ul class="cause-list" aria-label="Donation concern categories">
+                            @foreach (var category in _categories)
+                            {
+                                var isSelected = string.Equals(_request.CategoryId, category.Id, StringComparison.OrdinalIgnoreCase);
+                                <li>
+                                    <button type="button"
+                                            id="@($"cause-btn-{category.Id}")"
+                                            class="cause-card @(isSelected ? "is-active" : string.Empty)"
+                                            aria-pressed="@isSelected.ToString().ToLowerInvariant()"
+                                            @onclick="() => SelectCategory(category.Id)">
+                                        <div class="cause-card-top">
+                                            <span class="cause-icon-badge">
+                                                <CauseIcon Name="@category.IconKey" CssClass="cause-icon" />
+                                            </span>
+                                            <div class="cause-card-meta">
+                                                <div class="cause-title-row">
+                                                    <span class="cause-name">@category.Name</span>
+                                                    <span class="cause-tag">@category.ShortTag</span>
+                                                </div>
+                                                <p class="cause-desc">@category.Description</p>
+                                            </div>
+                                            <span class="cause-check" aria-hidden="true">
+                                                @(isSelected ? "✓ Selected" : "Select")
+                                            </span>
+                                        </div>
+
+                                        <div class="cause-progress-block">
+                                            <div class="cause-progress-stats">
+                                                <span>Raised: <strong>PKR @category.RaisedAmountPkr.ToString("N0")</strong></span>
+                                                <span>Goal: PKR @category.TargetAmountPkr.ToString("N0") (@category.ProgressPercent%)</span>
+                                            </div>
+                                            <progress class="cause-progress" value="@category.ProgressPercent" max="100"
+                                                      aria-label="@($"{category.Name} funding progress {category.ProgressPercent} percent")">
+                                                @category.ProgressPercent%
+                                            </progress>
+                                            <p class="cause-beneficiaries">@category.BeneficiariesCount.ToString("N0") beneficiaries supported</p>
+                                        </div>
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+
+                    <!-- Right Column: Accessible .NET Blazor Donation & Payment Form -->
+                    <div class="form-column">
+                        <div class="donation-form-card">
+                            <div class="form-card-header">
+                                <h3 id="payment-form-heading" class="column-title">2. Complete Your Donation</h3>
+                                <p class="form-card-sub">All donations are processed in .NET with immediate receipt generation.</p>
+                            </div>
+
+                            @if (_latestReceipt is not null)
+                            {
+                                <div class="receipt-panel" role="status" aria-live="polite">
+                                    <div class="receipt-badge">✓ Donation Confirmed</div>
+                                    <h4 class="receipt-title">Thank you, @_latestReceipt.DonorDisplayName!</h4>
+                                    <p class="receipt-lead">
+                                        Your @_latestReceipt.Frequency.ToLowerInvariant() gift of
+                                        <strong>PKR @_latestReceipt.AmountPkr.ToString("N0")</strong> has been allocated to
+                                        <strong>@_latestReceipt.CategoryName</strong>
+                                        @if (!string.IsNullOrWhiteSpace(_latestReceipt.CustomConcern))
+                                        {
+                                            <span> (@_latestReceipt.CustomConcern)</span>
+                                        }.
+                                    </p>
+
+                                    <dl class="receipt-details">
+                                        <div>
+                                            <dt>Reference ID</dt>
+                                            <dd><code>@_latestReceipt.ReferenceNumber</code></dd>
+                                        </div>
+                                        <div>
+                                            <dt>Concern Section</dt>
+                                            <dd>@_latestReceipt.CategoryName@(!string.IsNullOrWhiteSpace(_latestReceipt.CustomConcern) ? $" — {_latestReceipt.CustomConcern}" : "")</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Payment Channel</dt>
+                                            <dd>@_latestReceipt.PaymentMethod</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Receipt Email</dt>
+                                            <dd>@_latestReceipt.DonorEmail</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Recorded (UTC)</dt>
+                                            <dd>@_latestReceipt.TimestampUtc.ToString("dd MMM yyyy, HH:mm") UTC</dd>
+                                        </div>
+                                    </dl>
+
+                                    <button type="button" id="donate-again-btn" class="btn btn-coffee receipt-reset-btn" @onclick="StartNewDonation">
+                                        Make Another Donation
+                                    </button>
+                                </div>
+                            }
+                            else
+                            {
+                                <EditForm Model="_request" OnValidSubmit="HandleDonationSubmit" FormName="HopeDonationForm" aria-labelledby="payment-form-heading">
+                                    <DataAnnotationsValidator />
+
+                                    <!-- Concern Category Dropdown (Synced with Category List) -->
+                                    <div class="form-group">
+                                        <label for="concern-select" class="field-label">
+                                            Concern Section / Category <span class="req" aria-hidden="true">*</span>
+                                        </label>
+                                        <InputSelect id="concern-select" class="form-control form-select" @bind-Value="_request.CategoryId" required>
+                                            @foreach (var category in _categories)
+                                            {
+                                                <option value="@category.Id">@category.Name (@category.ShortTag)</option>
+                                            }
+                                        </InputSelect>
+                                        <ValidationMessage For="() => _request.CategoryId" class="field-error" />
+                                        <p class="field-hint impact-hint">
+                                            <strong>Impact:</strong> @SelectedCategory.ImpactNote
+                                        </p>
+                                    </div>
+
+                                    @if (SelectedCategory.IsCustomOption)
+                                    {
+                                        <div class="form-group">
+                                            <label for="custom-concern" class="field-label">
+                                                Specify Your Concern Section <span class="req" aria-hidden="true">*</span>
+                                            </label>
+                                            <InputText id="custom-concern"
+                                                       class="form-control"
+                                                       @bind-Value="_request.CustomConcern"
+                                                       placeholder="e.g. Winter Blankets Drive, Widow Support, Flood Relief"
+                                                       required />
+                                            <ValidationMessage For="() => _request.CustomConcern" class="field-error" />
+                                        </div>
+                                    }
+
+                                    <!-- Donation Frequency -->
+                                    <fieldset class="form-fieldset">
+                                        <legend class="field-label">Donation Frequency</legend>
+                                        <div class="segmented-radios">
+                                            @foreach (var freq in _frequencies)
+                                            {
+                                                var id = $"freq-{freq.ToLowerInvariant()}";
+                                                var isChecked = string.Equals(_request.Frequency, freq, StringComparison.OrdinalIgnoreCase);
+                                                <label class="radio-pill @(isChecked ? "is-checked" : string.Empty)" for="@id">
+                                                    <input type="radio"
+                                                           id="@id"
+                                                           name="donation-frequency"
+                                                           value="@freq"
+                                                           checked="@isChecked"
+                                                           @onchange="() => _request.Frequency = freq" />
+                                                    <span>@freq</span>
+                                                </label>
+                                            }
+                                        </div>
+                                    </fieldset>
+
+                                    <!-- Amount Selection -->
+                                    <fieldset class="form-fieldset">
+                                        <legend class="field-label">Select Donation Amount (PKR)</legend>
+                                        <div class="preset-grid">
+                                            @foreach (var amount in _formAmounts)
+                                            {
+                                                var isSelected = _request.AmountPkr == amount;
+                                                <button type="button"
+                                                        class="amount-chip @(isSelected ? "is-selected" : string.Empty)"
+                                                        aria-pressed="@isSelected.ToString().ToLowerInvariant()"
+                                                        @onclick="() => SelectPresetAmount(amount)">
+                                                    PKR @amount.ToString("N0")
+                                                </button>
+                                            }
+                                        </div>
+                                    </fieldset>
+
+                                    <div class="form-group">
+                                        <label for="custom-amount" class="field-label">
+                                            Or Enter Custom Amount (PKR) <span class="req" aria-hidden="true">*</span>
+                                        </label>
+                                        <InputNumber id="custom-amount"
+                                                     class="form-control"
+                                                     @bind-Value="_request.AmountPkr"
+                                                     inputmode="numeric"
+                                                     min="100"
+                                                     step="100"
+                                                     required />
+                                        <ValidationMessage For="() => _request.AmountPkr" class="field-error" />
+                                    </div>
+
+                                    <!-- Payment Method -->
+                                    <fieldset class="form-fieldset">
+                                        <legend class="field-label">Payment Method</legend>
+                                        <div class="payment-grid">
+                                            @foreach (var method in _paymentMethods)
+                                            {
+                                                var id = $"pay-{method.Key}";
+                                                var isChecked = string.Equals(_request.PaymentMethod, method.Label, StringComparison.OrdinalIgnoreCase);
+                                                <label class="payment-option @(isChecked ? "is-checked" : string.Empty)" for="@id">
+                                                    <input type="radio"
+                                                           id="@id"
+                                                           name="payment-method"
+                                                           value="@method.Label"
+                                                           checked="@isChecked"
+                                                           @onchange="() => _request.PaymentMethod = method.Label" />
+                                                    <span class="payment-name">@method.Label</span>
+                                                    <span class="payment-meta">@method.Subtext</span>
+                                                </label>
+                                            }
+                                        </div>
+                                    </fieldset>
+
+                                    <!-- Donor Information -->
+                                    <div class="donor-grid">
+                                        <div class="form-group">
+                                            <label for="donor-name" class="field-label">
+                                                Full Name <span class="req" aria-hidden="true">*</span>
+                                            </label>
+                                            <InputText id="donor-name"
+                                                       class="form-control"
+                                                       @bind-Value="_request.DonorName"
+                                                       autocomplete="name"
+                                                       placeholder="Muhammad Ali"
+                                                       required />
+                                            <ValidationMessage For="() => _request.DonorName" class="field-error" />
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label for="donor-phone" class="field-label">
+                                                Phone / Mobile <span class="req" aria-hidden="true">*</span>
+                                            </label>
+                                            <InputText id="donor-phone"
+                                                       type="tel"
+                                                       class="form-control"
+                                                       @bind-Value="_request.DonorPhone"
+                                                       autocomplete="tel"
+                                                       inputmode="tel"
+                                                       placeholder="+92 300 1234567"
+                                                       required />
+                                            <ValidationMessage For="() => _request.DonorPhone" class="field-error" />
+                                        </div>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="donor-email" class="field-label">
+                                            Email Address (for Receipt) <span class="req" aria-hidden="true">*</span>
+                                        </label>
+                                        <InputText id="donor-email"
+                                                   type="email"
+                                                   class="form-control"
+                                                   @bind-Value="_request.DonorEmail"
+                                                   autocomplete="email"
+                                                   inputmode="email"
+                                                   autocapitalize="none"
+                                                   spellcheck="false"
+                                                   placeholder="name@example.com"
+                                                   required />
+                                        <ValidationMessage For="() => _request.DonorEmail" class="field-error" />
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="donor-note" class="field-label">Dedication or Note (Optional)</label>
+                                        <InputTextArea id="donor-note"
+                                                       class="form-control form-textarea"
+                                                       @bind-Value="_request.DonorNote"
+                                                       rows="2"
+                                                       placeholder="Add a prayer, dedication, or special instruction..." />
+                                        <ValidationMessage For="() => _request.DonorNote" class="field-error" />
+                                    </div>
+
+                                    <div class="checkbox-row">
+                                        <InputCheckbox id="anonymous-check" class="form-checkbox" @bind-Value="_request.IsAnonymous" />
+                                        <label for="anonymous-check" class="checkbox-label">Display my name as Anonymous in the recent donors list</label>
+                                    </div>
+
+                                    <button type="submit" id="submit-donation-btn" class="btn btn-saddle submit-btn" disabled="@_isSubmitting">
+                                        <span>
+                                            Donate PKR @(_request.AmountPkr > 0 ? _request.AmountPkr.ToString("N0") : "0")
+                                            to @SelectedCategory.Name
+                                        </span>
+                                        <CauseIcon Name="heart-small" CssClass="btn-heart" />
+                                    </button>
+                                </EditForm>
+                            }
+                        </div>
+
+                        <!-- Live Recent Community Donations Feed -->
+                        <aside class="recent-card" aria-label="Recent community donations">
+                            <h3 class="recent-title">Recent Verified Donations</h3>
+                            <ul class="recent-list">
+                                @foreach (var item in _recentDonations)
+                                {
+                                    <li class="recent-item">
+                                        <div>
+                                            <p class="recent-donor">@item.DonorDisplayName</p>
+                                            <p class="recent-cause">
+                                                @item.CategoryName
+                                                @if (!string.IsNullOrWhiteSpace(item.CustomConcern))
+                                                {
+                                                    <span> (@item.CustomConcern)</span>
+                                                }
+                                                &middot; @item.PaymentMethod
+                                            </p>
+                                        </div>
+                                        <div class="recent-amount-col">
+                                            <span class="recent-amount">PKR @item.AmountPkr.ToString("N0")</span>
+                                            <span class="recent-freq">@item.Frequency</span>
+                                        </div>
+                                    </li>
+                                }
+                            </ul>
+                        </aside>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- REQUIREMENT 2: Other Partners (Associated Companies With Logos) -->
+        <section id="partners-section" class="section-ivory partners-section" aria-labelledby="partners-heading">
+            <div class="container">
+                <div class="section-header">
+                    <p class="section-eyebrow">OTHER PARTNERS &amp; ALLIANCES</p>
+                    <h2 id="partners-heading" class="section-title">Associated Companies Standing With Us</h2>
+                    <p class="section-lead">
+                        Hope Foundation collaborates with trusted corporate, healthcare, mobility, and logistics organizations
+                        whose ongoing support multiplies every rupee you donate.
+                    </p>
+                </div>
+
+                <!-- Semantic Search/Filter Controls (Pure C# State) -->
+                <search class="partner-filter-bar" aria-label="Filter associated partner companies by sector">
+                    @foreach (var group in _partnerFilterGroups)
+                    {
+                        var isActive = string.Equals(_activePartnerFilter, group, StringComparison.OrdinalIgnoreCase);
+                        <button type="button"
+                                class="filter-chip @(isActive ? "is-active" : string.Empty)"
+                                aria-pressed="@isActive.ToString().ToLowerInvariant()"
+                                @onclick="() => SelectPartnerFilter(group)">
+                            @group
+                        </button>
+                    }
+                </search>
+
+                <!-- Partner Companies Logo Grid -->
+                <ul class="partners-grid" aria-label="Associated partner companies list">
+                    @foreach (var partner in _filteredPartners)
+                    {
+                        var isSelected = _selectedPartner?.Id == partner.Id;
+                        <li>
+                            <button type="button"
+                                    id="@($"partner-btn-{partner.Id}")"
+                                    class="partner-card @(isSelected ? "is-selected" : string.Empty)"
+                                    aria-pressed="@isSelected.ToString().ToLowerInvariant()"
+                                    @onclick="() => SelectPartner(partner)">
+                                <PartnerLogo LogoKey="@partner.LogoKey" CompanyName="@partner.Name" />
+                                <div class="partner-card-body">
+                                    <span class="partner-sector">@partner.Sector</span>
+                                    <h3 class="partner-name">@partner.Name</h3>
+                                    <p class="partner-tagline">@partner.Tagline</p>
+                                </div>
+                                <div class="partner-card-footer">
+                                    <span>Partner since @partner.PartnerSinceYear</span>
+                                    <span class="partner-more">@(isSelected ? "Viewing details" : "View impact ›")</span>
+                                </div>
+                            </button>
+                        </li>
+                    }
+                </ul>
+
+                <!-- Interactive Partner Impact Spotlight -->
+                @if (_selectedPartner is not null)
+                {
+                    <article class="partner-spotlight" aria-live="polite">
+                        <div class="spotlight-logo">
+                            <PartnerLogo LogoKey="@_selectedPartner.LogoKey" CompanyName="@_selectedPartner.Name" />
+                        </div>
+                        <div class="spotlight-content">
+                            <p class="spotlight-kicker">@_selectedPartner.Sector &middot; Associated Since @_selectedPartner.PartnerSinceYear</p>
+                            <h3 class="spotlight-title">@_selectedPartner.Name</h3>
+                            <p class="spotlight-text">@_selectedPartner.ContributionSummary</p>
+                        </div>
+                        <div class="spotlight-meta">
+                            <span class="spotlight-domain">@_selectedPartner.WebsiteDisplay</span>
+                            <a href="#donation-section" class="btn btn-coffee spotlight-btn">Donate Alongside</a>
+                        </div>
+                    </article>
+                }
+            </div>
+        </section>
+    </main>
+
+    <!-- Espresso Footer -->
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div class="footer-brand">
+                <div class="footer-brand-row">
+                    <CauseIcon Name="brand-hands" CssClass="footer-brand-icon" />
+                    <div>
+                        <p class="footer-title">HOPE FOUNDATION</p>
+                        <p class="footer-sub">Be the reason of someone's smile</p>
+                    </div>
+                </div>
+                <p class="footer-desc">
+                    Dedicated to transparent welfare across Children Welfare Activity, Disabled Person care, healthcare,
+                    clean water, and education in collaboration with our associated partners.
+                </p>
+            </div>
+
+            <nav class="footer-links" aria-label="Footer navigation">
+                <h2 class="footer-heading">Quick Links</h2>
+                <ul>
+                    <li><a href="#top">Home</a></li>
+                    <li><a href="#causes-section">Concern Sections</a></li>
+                    <li><a href="#donation-section">Make a Donation</a></li>
+                    <li><a href="#partners-section">Other Partners</a></li>
+                </ul>
+            </nav>
+
+            <div class="footer-contact">
+                <h2 class="footer-heading">Contact Us</h2>
+                <p>+92 300 1234567</p>
+                <p>info@hopefoundation.org</p>
+                <p>Built 100% on ASP.NET Core (.NET Blazor)</p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div class="container footer-bottom-inner">
+                <p>&copy; @DateTime.UtcNow.Year Hope Foundation. All rights reserved.</p>
+                <p>100% Audited Humanitarian Portal</p>
+            </div>
+        </div>
+    </footer>
+</div>
+
+@code {
+    private readonly decimal[] _quickAmounts = [500m, 1000m, 2000m, 5000m];
+    private readonly decimal[] _formAmounts = [500m, 1000m, 2000m, 5000m, 10000m];
+    private readonly string[] _frequencies = ["One-Time", "Monthly"];
+
+    private readonly (string Key, string Label, string Subtext)[] _paymentMethods =
+    [
+        ("jazzcash", "JazzCash", "Instant mobile wallet"),
+        ("easypaisa", "Easypaisa", "Fast mobile transfer"),
+        ("bank", "Bank Transfer", "IBFT / RAAST zero fee"),
+        ("card", "Debit / Credit Card", "Visa & Mastercard")
+    ];
+
+    private IReadOnlyList<DonationCategory> _categories = [];
+    private IReadOnlyList<PartnerCompany> _filteredPartners = [];
+    private IReadOnlyList<string> _partnerFilterGroups = [];
+    private IReadOnlyList<DonationReceipt> _recentDonations = [];
+    private ImpactSummary _impact = new();
+    private int _allPartnerCount;
+
+    private DonationRequest _request = new();
+    private DonationReceipt? _latestReceipt;
+    private PartnerCompany? _selectedPartner;
+    private string _activePartnerFilter = "All Partners";
+    private bool _isSubmitting;
+    private bool _isMobileMenuOpen;
+
+    private void ToggleMobileMenu() => _isMobileMenuOpen = !_isMobileMenuOpen;
+    private void CloseMobileMenu() => _isMobileMenuOpen = false;
+
+    private DonationCategory SelectedCategory =>
+        _categories.FirstOrDefault(c => string.Equals(c.Id, _request.CategoryId, StringComparison.OrdinalIgnoreCase))
+        ?? _categories[0];
+
+    protected override void OnInitialized()
+    {
+        RefreshData();
+        _partnerFilterGroups = Foundation.GetPartnerFilterGroups();
+        var allPartners = Foundation.GetPartners();
+        _allPartnerCount = allPartners.Count;
+        _filteredPartners = allPartners;
+        _selectedPartner = allPartners.FirstOrDefault();
+    }
+
+    private void RefreshData()
+    {
+        _categories = Foundation.GetCategories();
+        _recentDonations = Foundation.GetRecentDonations(5);
+        _impact = Foundation.GetImpactSummary();
+    }
+
+    private void SelectCategory(string categoryId)
+    {
+        _request.CategoryId = categoryId;
+        if (!string.Equals(categoryId, "other", StringComparison.OrdinalIgnoreCase))
+        {
+            _request.CustomConcern = null;
+        }
+        _latestReceipt = null;
+    }
+
+    private void SelectPresetAmount(decimal amount)
+    {
+        _request.AmountPkr = amount;
+        _latestReceipt = null;
+    }
+
+    private void HandleDonationSubmit()
+    {
+        if (_isSubmitting)
+        {
+            return;
+        }
+
+        _isSubmitting = true;
+        try
+        {
+            _latestReceipt = Foundation.RecordDonation(_request);
+            RefreshData();
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private void StartNewDonation()
+    {
+        var previousCategory = _request.CategoryId;
+        _request = new DonationRequest
+        {
+            CategoryId = previousCategory,
+            AmountPkr = 1000m,
+            Frequency = "One-Time",
+            PaymentMethod = "JazzCash"
+        };
+        _latestReceipt = null;
+    }
+
+    private void SelectPartnerFilter(string filterGroup)
+    {
+        _activePartnerFilter = filterGroup;
+        _filteredPartners = Foundation.GetPartners(filterGroup);
+        if (_selectedPartner is null || !_filteredPartners.Any(p => p.Id == _selectedPartner.Id))
+        {
+            _selectedPartner = _filteredPartners.FirstOrDefault();
+        }
+    }
+
+    private void SelectPartner(PartnerCompany partner)
+    {
+        _selectedPartner = partner;
+    }
+}
