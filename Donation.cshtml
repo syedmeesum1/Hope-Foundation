@@ -1,0 +1,872 @@
+@page
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Html
+@using Microsoft.AspNetCore.Mvc
+@using Microsoft.AspNetCore.Mvc.RazorPages
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    // Drop-in single-file ASP.NET Core Razor Page (.NET 8+)
+    // Works standalone as-is. Remove "Layout = null;" below if you want to inherit the main project's _Layout.cshtml.
+    Layout = null;
+    ViewData["Title"] = "Hope Foundation — Donate & Associated Partners";
+
+    var categories = GetCategories();
+    var selectedCategory = categories.FirstOrDefault(c => c.Id.Equals(SelectedCategoryId, StringComparison.OrdinalIgnoreCase)) ?? categories[0];
+    var allPartners = GetPartners();
+    var filteredPartners = GetPartners(ActiveSector);
+    var selectedPartner = filteredPartners.FirstOrDefault(p => p.Id.Equals(SelectedPartnerId, StringComparison.OrdinalIgnoreCase)) ?? filteredPartners.FirstOrDefault();
+    var recentDonations = GetRecentDonations(5);
+    var impact = GetImpactSummary();
+    var presetAmounts = new decimal[] { 500m, 1000m, 2000m, 5000m, 10000m };
+    var quickAmounts = new decimal[] { 500m, 1000m, 2000m, 5000m };
+    var filterGroups = new[] { "All Partners", "Corporate & Finance", "Healthcare & Disability", "Education & Relief" };
+    var paymentMethods = new (string Label, string Subtext)[]
+    {
+        ("JazzCash", "Instant mobile wallet"),
+        ("Easypaisa", "Fast mobile transfer"),
+        ("Bank Transfer", "IBFT / RAAST zero fee"),
+        ("Debit / Credit Card", "Visa & Mastercard")
+    };
+}
+@functions {
+    private static readonly object SyncLock = new();
+    private static int _livesImpacted = 12500;
+    private static int _projectsCompleted = 350;
+    private static int _donorsWorldwide = 8200;
+    private static readonly int _areasServed = 25;
+    private static int _receiptSeq = 1042;
+
+    private static readonly List<CauseItem> CategoriesStore =
+    [
+        new CauseItem("children-welfare", "Children Welfare Activity", "Primary Need",
+            "Daily warm meals, safe community learning hubs, school kits, and protective care for underprivileged children.",
+            "PKR 1,000 provides nutritious meals and school supplies for a child for one week.",
+            2_500_000m, 1_940_000m, 4280, false),
+        new CauseItem("disabled-person", "Disabled Person", "High Priority",
+            "Custom wheelchairs, hearing and mobility aids, physiotherapy sessions, and dignified vocational skills support.",
+            "PKR 5,000 funds essential mobility support and monthly rehabilitation therapy.",
+            1_800_000m, 1_315_000m, 1640, false),
+        new CauseItem("education-scholarships", "Education & Scholarships", "Future Builders",
+            "Tuition sponsorships, textbooks, uniforms, and digital classroom access for promising students from low-income families.",
+            "PKR 2,000 covers a full month of tuition and study materials for one student.",
+            2_000_000m, 1_520_000m, 2910, false),
+        new CauseItem("healthcare-medical", "Healthcare & Medical Aid", "Life Saving",
+            "Free mobile health camps, maternal care, essential medicines, and urgent hospital treatment for rural families.",
+            "PKR 2,500 sponsors a full family medical checkup and prescription kit.",
+            3_000_000m, 2_210_000m, 3190, false),
+        new CauseItem("water-food", "Clean Water & Food Relief", "Essential Aid",
+            "Solar-powered clean water filtration plants and monthly family ration packs across underserved communities.",
+            "PKR 5,000 delivers a complete monthly ration basket for a family of five.",
+            2_200_000m, 1_785_000m, 5420, false),
+        new CauseItem("orphan-care", "Orphan Care & Shelter", "Safe Homes",
+            "Family-style shelter, mentorship, healthcare, and holistic upbringing for orphaned and vulnerable youth.",
+            "PKR 3,500 supports safe housing, clothing, and mentoring for an orphan child.",
+            1_900_000m, 1_460_000m, 890, false),
+        new CauseItem("other", "Other Welfare Cause", "Custom Section",
+            "Specify your own concern section or let our field team allocate your contribution where urgency is greatest.",
+            "100% of custom welfare donations are audited and routed to verified local cases.",
+            1_000_000m, 680_000m, 620, true)
+    ];
+
+    private static readonly List<PartnerItem> PartnersStore =
+    [
+        new PartnerItem("indus-medcare", "Indus MedCare Systems", "Healthcare Partner", "Healthcare & Disability",
+            "Diagnostic equipment & rural mobile clinics",
+            "Supplies portable diagnostic units and essential medicines for 45+ annual free medical camps.",
+            2019, "indusmedcare.org"),
+        new PartnerItem("carestep-mobility", "CareStep Mobility Co.", "Disability Support", "Healthcare & Disability",
+            "Wheelchairs, prosthetics & rehabilitation gear",
+            "Co-manufactures and subsidizes over 600 custom wheelchairs and mobility aids yearly for Disabled Person programs.",
+            2020, "carestepmobility.pk"),
+        new PartnerItem("crescent-logistics", "Crescent Logistics Group", "Relief & Supply Chain", "Education & Relief",
+            "Nationwide zero-fee humanitarian freight",
+            "Operates dedicated trucks delivering ration packs to 25 districts at zero freight cost.",
+            2018, "crescentlogistics.com"),
+        new PartnerItem("al-meezan", "Al-Meezan Community Bank", "Financial & Audit Partner", "Corporate & Finance",
+            "Fee-free donation rails & transparent escrow",
+            "Waives all processing fees on charitable transfers and co-publishes quarterly transparency reports.",
+            2017, "almeezancommunity.pk"),
+        new PartnerItem("vanguard-edutech", "Vanguard EduTech Labs", "Education Partner", "Education & Relief",
+            "Smart classrooms & youth learning tablets",
+            "Equips Children Welfare Activity learning centers with solar-charged tablets and bilingual STEM curricula.",
+            2021, "vanguardedutech.io"),
+        new PartnerItem("harbor-foods", "Harbor Foods International", "Child Nutrition Partner", "Education & Relief",
+            "Fortified grains & school meal supply",
+            "Matches every 10 donated meal packs with fortified staples for school nutrition drives across Sindh and Punjab.",
+            2020, "harborfoods.com"),
+        new PartnerItem("paksolar", "PakSolar Energy Corp", "Clean Water & Energy", "Corporate & Finance",
+            "Solar pumping & off-grid filtration plants",
+            "Installs and maintains solar arrays powering 38 community clean water wells and clinics.",
+            2022, "paksolarenergy.pk"),
+        new PartnerItem("horizon-civic", "Horizon Civic Ventures", "Corporate Sponsor", "Corporate & Finance",
+            "Annual matching grants & volunteer fellowships",
+            "Provides PKR 1-for-1 corporate matching during Ramadan and back-to-school welfare campaigns.",
+            2019, "horizoncivic.org")
+    ];
+
+    private static readonly List<ReceiptItem> RecentDonationsStore =
+    [
+        new ReceiptItem("HF-2026-1041", DateTime.UtcNow.AddMinutes(-18), "Children Welfare Activity", null, "Monthly", 5000m, "JazzCash", "Amina Tariq", "amina@example.com"),
+        new ReceiptItem("HF-2026-1040", DateTime.UtcNow.AddHours(-1), "Disabled Person", null, "One-Time", 10000m, "Bank Transfer", "Bilal Ahmed", "bilal@example.com"),
+        new ReceiptItem("HF-2026-1039", DateTime.UtcNow.AddHours(-3), "Clean Water & Food Relief", null, "One-Time", 2000m, "Easypaisa", "Kind Donor", "donor@example.com")
+    ];
+
+    [BindProperty]
+    public DonationInput Input { get; set; } = new();
+
+    public string SelectedCategoryId { get; set; } = "children-welfare";
+    public string ActiveSector { get; set; } = "All Partners";
+    public string SelectedPartnerId { get; set; } = "indus-medcare";
+    public ReceiptItem? ConfirmedReceipt { get; set; }
+    public List<string> ValidationErrors { get; set; } = [];
+
+    public void OnGet(string? category, decimal? amount, string? sector, string? partner)
+    {
+        if (!string.IsNullOrWhiteSpace(category))
+        {
+            SelectedCategoryId = category;
+            Input.CategoryId = category;
+        }
+        if (amount is >= 100m and <= 10_000_000m)
+        {
+            Input.AmountPkr = amount.Value;
+        }
+        if (!string.IsNullOrWhiteSpace(sector))
+        {
+            ActiveSector = sector;
+        }
+        if (!string.IsNullOrWhiteSpace(partner))
+        {
+            SelectedPartnerId = partner;
+        }
+    }
+
+    public IActionResult OnPost()
+    {
+        SelectedCategoryId = string.IsNullOrWhiteSpace(Input.CategoryId) ? "children-welfare" : Input.CategoryId;
+
+        if (SelectedCategoryId.Equals("other", StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(Input.CustomConcern))
+        {
+            ModelState.AddModelError("Input.CustomConcern", "Please specify your concern section when selecting Other Welfare Cause.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            ValidationErrors = ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .Where(m => !string.IsNullOrWhiteSpace(m))
+                .ToList();
+            return Page();
+        }
+
+        lock (SyncLock)
+        {
+            var cat = CategoriesStore.FirstOrDefault(c => c.Id.Equals(SelectedCategoryId, StringComparison.OrdinalIgnoreCase))
+                      ?? CategoriesStore[0];
+
+            cat.RaisedAmountPkr += Input.AmountPkr;
+            var addedLives = Math.Max(1, (int)(Input.AmountPkr / 1000m));
+            cat.BeneficiariesCount += addedLives;
+            _livesImpacted += addedLives;
+            _donorsWorldwide += 1;
+
+            var donorDisplay = Input.IsAnonymous ? "Kind Donor (Anonymous)" : Input.DonorName.Trim();
+            var receipt = new ReceiptItem(
+                $"HF-2026-{_receiptSeq++}",
+                DateTime.UtcNow,
+                cat.Name,
+                cat.IsCustomOption ? Input.CustomConcern?.Trim() : null,
+                Input.Frequency,
+                Input.AmountPkr,
+                Input.PaymentMethod,
+                donorDisplay,
+                Input.DonorEmail.Trim());
+
+            RecentDonationsStore.Insert(0, receipt);
+            if (RecentDonationsStore.Count > 20) RecentDonationsStore.RemoveAt(RecentDonationsStore.Count - 1);
+            ConfirmedReceipt = receipt;
+        }
+
+        return Page();
+    }
+
+    private static List<CauseItem> GetCategories()
+    {
+        lock (SyncLock) return CategoriesStore.ToList();
+    }
+
+    private static List<PartnerItem> GetPartners(string? sector = null)
+    {
+        if (string.IsNullOrWhiteSpace(sector) || sector.Equals("All Partners", StringComparison.OrdinalIgnoreCase))
+            return PartnersStore.ToList();
+        return PartnersStore.Where(p => p.FilterGroup.Equals(sector, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
+
+    private static List<ReceiptItem> GetRecentDonations(int count)
+    {
+        lock (SyncLock) return RecentDonationsStore.Take(count).ToList();
+    }
+
+    private static (int Lives, int Projects, int Donors, int Areas) GetImpactSummary()
+    {
+        lock (SyncLock) return (_livesImpacted, _projectsCompleted, _donorsWorldwide, _areasServed);
+    }
+
+    private static IHtmlContent RenderPartnerLogo(string id)
+    {
+        var svg = id switch
+        {
+            "indus-medcare" => """<svg viewBox="0 0 180 54" fill="none" class="hf-partner-svg"><rect x="6" y="7" width="40" height="40" rx="10" fill="#3E2417"/><path d="M26 16V38M15 27H37" stroke="#FBF2E9" stroke-width="4.2" stroke-linecap="round"/><circle cx="26" cy="27" r="3" fill="#AF7E57"/><text x="56" y="25" font-family="Georgia,serif" font-size="14.5" font-weight="700" fill="#2C1E13">INDUS</text><text x="56" y="40" font-family="sans-serif" font-size="9.5" font-weight="600" letter-spacing="1.6" fill="#7F5736">MEDCARE</text></svg>""",
+            "carestep-mobility" => """<svg viewBox="0 0 180 54" fill="none" class="hf-partner-svg"><circle cx="26" cy="27" r="19" stroke="#69452A" stroke-width="2.8" fill="#F4EBDC"/><path d="M17 31C19 23 24 19 34 18" stroke="#3E2417" stroke-width="3.2" stroke-linecap="round"/><circle cx="33" cy="18" r="3.5" fill="#AF7E57"/><path d="M19 35H34" stroke="#8F603C" stroke-width="2.4" stroke-linecap="round"/><text x="54" y="25" font-family="sans-serif" font-size="13.5" font-weight="700" fill="#2C1E13">CareStep</text><text x="54" y="40" font-family="sans-serif" font-size="9" font-weight="600" letter-spacing="1.5" fill="#7F5736">MOBILITY CO.</text></svg>""",
+            "crescent-logistics" => """<svg viewBox="0 0 180 54" fill="none" class="hf-partner-svg"><path d="M31 11C21.5 11 14 18.2 14 27C14 35.8 21.5 43 31 43C25.2 41 21.5 34.8 21.5 27C21.5 19.2 25.2 13 31 11Z" fill="#3E2417"/><path d="M27 21H42L37.5 27L42 33H27" stroke="#AF7E57" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><text x="52" y="25" font-family="Georgia,serif" font-size="13.5" font-weight="700" fill="#2C1E13">CRESCENT</text><text x="52" y="40" font-family="sans-serif" font-size="9" font-weight="600" letter-spacing="1.4" fill="#7F5736">LOGISTICS</text></svg>""",
+            "al-meezan" => """<svg viewBox="0 0 180 54" fill="none" class="hf-partner-svg"><polygon points="26,7 44,17 44,37 26,47 8,37 8,17" fill="#69452A"/><path d="M16 27H36M26 16V37M18 27L16 33H20L18 27ZM34 27L32 33H36L34 27Z" stroke="#FBF2E9" stroke-width="2" stroke-linejoin="round"/><text x="54" y="25" font-family="Georgia,serif" font-size="13.5" font-weight="700" fill="#2C1E13">AL-MEEZAN</text><text x="54" y="40" font-family="sans-serif" font-size="8.8" font-weight="600" letter-spacing="1.2" fill="#7F5736">COMMUNITY BANK</text></svg>""",
+            "vanguard-edutech" => """<svg viewBox="0 0 180 54" fill="none" class="hf-partner-svg"><rect x="8" y="9" width="36" height="36" rx="8" fill="#F4EBDC" stroke="#583D28" stroke-width="2.4"/><path d="M16 18L26 36L36 18" stroke="#3E2417" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="17" r="3" fill="#AF7E57"/><text x="54" y="25" font-family="sans-serif" font-size="13.2" font-weight="700" fill="#2C1E13">VANGUARD</text><text x="54" y="40" font-family="sans-serif" font-size="9" font-weight="600" letter-spacing="1.4" fill="#7F5736">EDUTECH LABS</text></svg>""",
+            "harbor-foods" => """<svg viewBox="0 0 180 54" fill="none" class="hf-partner-svg"><circle cx="26" cy="27" r="19" fill="#3E2417"/><path d="M26 13C26 13 20 20 20 27C20 31.5 22.8 35.5 26 38C29.2 35.5 32 31.5 32 27C32 20 26 13 26 13Z" fill="#AF7E57"/><path d="M26 16V37" stroke="#3E2417" stroke-width="1.8"/><text x="54" y="25" font-family="Georgia,serif" font-size="14" font-weight="700" fill="#2C1E13">HARBOR</text><text x="54" y="40" font-family="sans-serif" font-size="8.8" font-weight="600" letter-spacing="1.4" fill="#7F5736">FOODS INTL.</text></svg>""",
+            "paksolar" => """<svg viewBox="0 0 180 54" fill="none" class="hf-partner-svg"><circle cx="26" cy="27" r="9.5" fill="#AF7E57"/><path d="M26 8V14M26 40V46M7 27H13M39 27H45M12.5 13.5L16.8 17.8M35.2 36.2L39.5 40.5M39.5 13.5L35.2 17.8M16.8 36.2L12.5 40.5" stroke="#583D28" stroke-width="2.6" stroke-linecap="round"/><text x="54" y="25" font-family="sans-serif" font-size="13.8" font-weight="700" fill="#2C1E13">PakSolar</text><text x="54" y="40" font-family="sans-serif" font-size="9" font-weight="600" letter-spacing="1.4" fill="#7F5736">ENERGY CORP</text></svg>""",
+            _ => """<svg viewBox="0 0 180 54" fill="none" class="hf-partner-svg"><rect x="8" y="10" width="36" height="34" rx="6" fill="#69452A"/><path d="M13 33C17 25 22 22 26 22C30 22 35 25 39 33" stroke="#FBF2E9" stroke-width="2.6" stroke-linecap="round"/><circle cx="26" cy="18" r="3.4" fill="#EFE1CF"/><text x="54" y="25" font-family="Georgia,serif" font-size="13.8" font-weight="700" fill="#2C1E13">HORIZON</text><text x="54" y="40" font-family="sans-serif" font-size="8.8" font-weight="600" letter-spacing="1.3" fill="#7F5736">CIVIC VENTURES</text></svg>"""
+        };
+        return new HtmlString(svg);
+    }
+
+    public sealed class CauseItem
+    {
+        public string Id { get; }
+        public string Name { get; }
+        public string ShortTag { get; }
+        public string Description { get; }
+        public string ImpactNote { get; }
+        public decimal TargetAmountPkr { get; }
+        public decimal RaisedAmountPkr { get; set; }
+        public int BeneficiariesCount { get; set; }
+        public bool IsCustomOption { get; }
+        public int ProgressPercent => TargetAmountPkr <= 0 ? 100 : (int)Math.Min(100, Math.Round((RaisedAmountPkr / TargetAmountPkr) * 100m));
+
+        public CauseItem(string id, string name, string tag, string desc, string impact, decimal target, decimal raised, int beneficiaries, bool isCustom)
+        {
+            Id = id; Name = name; ShortTag = tag; Description = desc; ImpactNote = impact;
+            TargetAmountPkr = target; RaisedAmountPkr = raised; BeneficiariesCount = beneficiaries; IsCustomOption = isCustom;
+        }
+    }
+
+    public sealed record PartnerItem(string Id, string Name, string Sector, string FilterGroup, string Tagline, string ContributionSummary, int PartnerSinceYear, string WebsiteDisplay);
+
+    public sealed record ReceiptItem(string ReferenceNumber, DateTime TimestampUtc, string CategoryName, string? CustomConcern, string Frequency, decimal AmountPkr, string PaymentMethod, string DonorDisplayName, string DonorEmail);
+
+    public sealed class DonationInput
+    {
+        [Required(ErrorMessage = "Please select a concern category.")]
+        public string CategoryId { get; set; } = "children-welfare";
+
+        [StringLength(120)]
+        public string? CustomConcern { get; set; }
+
+        [Required]
+        public string Frequency { get; set; } = "One-Time";
+
+        [Required(ErrorMessage = "Please enter a donation amount.")]
+        [Range(100, 10_000_000, ErrorMessage = "Donation amount must be between PKR 100 and PKR 10,000,000.")]
+        public decimal AmountPkr { get; set; } = 1000m;
+
+        [Required]
+        public string PaymentMethod { get; set; } = "JazzCash";
+
+        [Required(ErrorMessage = "Please enter your full name.")]
+        [StringLength(80, MinimumLength = 2, ErrorMessage = "Name must be between 2 and 80 characters.")]
+        public string DonorName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Please enter a valid email address.")]
+        [EmailAddress(ErrorMessage = "Please enter a valid email address.")]
+        public string DonorEmail { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Please enter a contact phone number.")]
+        [StringLength(24, MinimumLength = 7, ErrorMessage = "Please enter a valid phone number.")]
+        public string DonorPhone { get; set; } = string.Empty;
+
+        [StringLength(250)]
+        public string? DonorNote { get; set; }
+
+        public bool IsAnonymous { get; set; }
+    }
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+    <style>
+        .hf-root {
+            --espresso-deep: #3B2215;
+            --espresso-bar: #3D2313;
+            --espresso-card: #3E2417;
+            --coffee-primary: #69452A;
+            --coffee-icon: #583D28;
+            --saddle-cta: #7F5736;
+            --saddle-hover: #8F603C;
+            --caramel-accent: #AF7E57;
+            --parchment-bg: #EFE1CF;
+            --parchment-light: #F4EBDC;
+            --ivory-surface: #FBF2E9;
+            --ivory-nav: #F9F1E6;
+            --sand-chip: #EBDDD0;
+            --sand-border: #DECBB8;
+            --sand-divider: #E3D3C2;
+            --ink-heading: #2C1E13;
+            --ink-body: #39291C;
+            --ink-muted: #6C5544;
+            --ink-on-dark: #FBF2E9;
+            --ink-on-dark-muted: #DECBB8;
+            --font-serif: 'Playfair Display', Georgia, serif;
+            --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            font-family: var(--font-sans);
+            color: var(--ink-body);
+            background-color: var(--parchment-bg);
+            line-height: 1.6;
+            overflow-x: clip;
+        }
+        body { margin: 0; background-color: #EFE1CF; }
+        html { scroll-behavior: smooth; scroll-padding-top: 86px; }
+        .hf-root *, .hf-root *::before, .hf-root *::after { box-sizing: border-box; }
+        .hf-root a { color: inherit; text-decoration: none; }
+        .hf-container { width: min(1200px, calc(100% - 2rem)); margin-inline: auto; }
+
+        /* Top Utility Bar */
+        .hf-top-bar { background: var(--espresso-bar); color: var(--ink-on-dark-muted); font-size: 0.82rem; }
+        .hf-top-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding-block: 0.5rem; }
+        .hf-top-group { display: flex; flex-wrap: wrap; align-items: center; gap: 1.1rem; }
+
+        /* Sticky Header */
+        .hf-header { position: sticky; top: 0; z-index: 50; background: rgba(249,241,230,0.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--sand-divider); }
+        .hf-header-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.8rem; }
+        .hf-brand { display: inline-flex; align-items: center; gap: 0.65rem; flex-shrink: 0; }
+        .hf-brand-title { font-family: var(--font-serif); font-size: 1.2rem; font-weight: 700; color: var(--ink-heading); display: block; line-height: 1.15; }
+        .hf-brand-sub { font-size: 0.72rem; color: var(--ink-muted); display: block; }
+        .hf-nav { display: flex; align-items: center; gap: 1.4rem; list-style: none; margin: 0; padding: 0; font-size: 0.92rem; font-weight: 500; }
+        .hf-nav a:hover { color: var(--coffee-primary); }
+
+        /* Zero-JS Mobile Menu via native details/summary */
+        .hf-mobile-menu { display: none; }
+        .hf-mobile-menu summary {
+            list-style: none; width: 44px; height: 44px; border-radius: 6px; border: 1.5px solid var(--sand-border);
+            background: var(--ivory-surface); display: grid; place-items: center; cursor: pointer; font-size: 1.2rem; font-weight: 700; color: var(--ink-heading);
+        }
+        .hf-mobile-menu summary::-webkit-details-marker { display: none; }
+        .hf-mobile-drawer {
+            position: absolute; inset-inline: 0; top: 100%; background: var(--ivory-nav);
+            border-bottom: 1px solid var(--sand-divider); padding: 0.75rem 1rem 1rem; box-shadow: 0 12px 24px rgba(59,34,21,0.12);
+        }
+        .hf-mobile-drawer a { display: block; padding: 0.65rem 0.8rem; border-radius: 6px; font-weight: 600; color: var(--ink-heading); }
+        .hf-mobile-drawer a:hover { background: var(--sand-chip); }
+
+        /* Buttons */
+        .hf-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+            min-height: 46px; padding: 0.65rem 1.35rem; border-radius: 6px; border: 1.5px solid transparent;
+            font-size: 0.84rem; font-weight: 700; letter-spacing: 0.05em; cursor: pointer; transition: 0.16s ease;
+        }
+        .hf-btn:hover { transform: translateY(-1px); }
+        .hf-btn-coffee { background: var(--coffee-primary); color: var(--ink-on-dark); }
+        .hf-btn-coffee:hover { background: var(--espresso-card); }
+        .hf-btn-saddle { background: var(--saddle-cta); color: var(--ink-on-dark); }
+        .hf-btn-saddle:hover { background: var(--saddle-hover); }
+        .hf-btn-caramel { background: var(--caramel-accent); color: var(--ink-on-dark); }
+        .hf-btn-outline { background: rgba(251,242,233,0.75); border-color: var(--coffee-icon); color: var(--ink-heading); }
+
+        /* Hero & 3-Panel Action Strip */
+        .hf-hero { background: linear-gradient(180deg, var(--parchment-light) 0%, var(--parchment-bg) 100%); padding: 2.2rem 0 2.6rem; }
+        .hf-hero-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); align-items: center; gap: 2rem; }
+        .hf-hero-kicker { margin: 0 0 0.25rem; font-family: var(--font-serif); font-size: clamp(1.2rem,2.2vw,1.7rem); font-weight: 600; color: var(--ink-heading); }
+        .hf-hero-title { margin: 0 0 0.9rem; font-family: var(--font-serif); font-size: clamp(2.35rem,4.5vw,3.6rem); line-height: 1.04; color: var(--ink-heading); }
+        .hf-hero-sub { margin: 0 0 1.5rem; max-width: 48ch; }
+        .hf-hero-actions { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+        .hf-photo-wrap { position: relative; border-radius: 14px; overflow: hidden; box-shadow: 0 16px 36px rgba(59,34,21,0.12); background: var(--parchment-bg); }
+        .hf-photo-wrap::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(239,225,207,0.7) 0%, rgba(239,225,207,0) 22%), linear-gradient(0deg, rgba(239,225,207,0.5) 0%, rgba(239,225,207,0) 20%); }
+        .hf-photo { width: 100%; aspect-ratio: 16/9; object-fit: cover; object-position: center 20%; display: block; }
+
+        .hf-strip { margin-top: 1.75rem; display: grid; grid-template-columns: 245px minmax(0,1.35fr) minmax(0,1fr); gap: 1.1rem; }
+        .hf-card-dark { background: var(--espresso-card); color: var(--ink-on-dark); border-radius: 10px; padding: 1.5rem 1.25rem; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.65rem; }
+        .hf-card-trust { background: var(--ivory-surface); border: 1px solid var(--sand-divider); border-radius: 10px; padding: 1.35rem 0.75rem; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); }
+        .hf-trust-item { text-align: center; padding-inline: 0.6rem; border-inline-end: 1px dashed var(--sand-border); }
+        .hf-trust-item:last-child { border-inline-end: none; }
+        .hf-trust-item h3 { margin: 0.35rem 0 0.25rem; font-family: var(--font-serif); font-size: 0.9rem; color: var(--ink-heading); }
+        .hf-trust-item p { margin: 0; font-size: 0.77rem; color: var(--ink-muted); }
+        .hf-card-quick { background: var(--ivory-surface); border: 1px solid var(--sand-divider); border-radius: 10px; padding: 1.35rem; text-align: center; display: flex; flex-direction: column; justify-content: center; gap: 0.6rem; }
+        .hf-chip-row { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 0.4rem; }
+        .hf-chip { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; border-radius: 6px; border: 1px solid var(--sand-border); background: var(--sand-chip); font-size: 0.77rem; font-weight: 700; color: var(--ink-heading); }
+        .hf-chip.is-active { background: var(--coffee-primary); border-color: var(--coffee-primary); color: var(--ink-on-dark); }
+
+        /* Impact Strip */
+        .hf-impact { background: var(--espresso-deep); color: var(--ink-on-dark); padding-block: 1.5rem; }
+        .hf-impact-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 1rem; text-align: center; }
+        .hf-impact-num { margin: 0; font-family: var(--font-serif); font-size: 1.65rem; font-weight: 700; }
+        .hf-impact-lbl { margin: 0.1rem 0 0; font-size: 0.82rem; color: var(--ink-on-dark-muted); }
+
+        /* Sections */
+        .hf-sec-parchment { background: var(--parchment-bg); padding-block: 3.75rem; }
+        .hf-sec-ivory { background: var(--ivory-surface); border-top: 1px solid var(--sand-divider); padding-block: 3.75rem; }
+        .hf-sec-head { text-align: center; max-width: 720px; margin: 0 auto 2.25rem; }
+        .hf-eyebrow { margin: 0 0 0.35rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; color: var(--saddle-cta); }
+        .hf-sec-title { margin: 0 0 0.65rem; font-family: var(--font-serif); font-size: clamp(1.8rem,3vw,2.45rem); color: var(--ink-heading); line-height: 1.15; }
+        .hf-sec-lead { margin: 0; color: var(--ink-muted); font-size: 0.96rem; }
+
+        /* Donation Layout */
+        .hf-don-grid { display: grid; grid-template-columns: minmax(0,1.06fr) minmax(0,1fr); gap: 1.75rem; align-items: start; }
+        .hf-col-title { margin: 0 0 0.85rem; font-family: var(--font-serif); font-size: 1.35rem; color: var(--ink-heading); }
+        .hf-cause-list { display: flex; flex-direction: column; gap: 0.8rem; }
+        .hf-cause-card { display: block; background: var(--ivory-surface); border: 1.5px solid var(--sand-divider); border-radius: 10px; padding: 1.05rem 1.15rem; transition: 0.16s ease; }
+        .hf-cause-card:hover { border-color: var(--saddle-cta); }
+        .hf-cause-card.is-active { background: #FFF9F2; border-color: var(--coffee-primary); box-shadow: 0 8px 22px rgba(105,69,42,0.14); }
+        .hf-cause-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem; }
+        .hf-cause-name { font-family: var(--font-serif); font-size: 1.08rem; font-weight: 700; color: var(--ink-heading); }
+        .hf-tag { font-size: 0.72rem; font-weight: 700; padding: 0.14rem 0.55rem; border-radius: 999px; background: var(--sand-chip); color: var(--coffee-primary); }
+        .hf-badge { font-size: 0.75rem; font-weight: 700; padding: 0.22rem 0.65rem; border-radius: 999px; border: 1px solid var(--sand-border); color: var(--ink-muted); background: var(--parchment-light); }
+        .hf-cause-card.is-active .hf-badge { background: var(--espresso-card); border-color: var(--espresso-card); color: var(--ink-on-dark); }
+        .hf-cause-desc { margin: 0 0 0.75rem; font-size: 0.85rem; color: var(--ink-muted); }
+        .hf-prog-meta { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.77rem; color: var(--ink-muted); margin-bottom: 0.3rem; }
+        .hf-prog { width: 100%; height: 8px; border-radius: 999px; appearance: none; border: none; background: var(--sand-chip); overflow: hidden; }
+        .hf-prog::-webkit-progress-bar { background: var(--sand-chip); border-radius: 999px; }
+        .hf-prog::-webkit-progress-value { background: linear-gradient(90deg, var(--coffee-primary), var(--caramel-accent)); border-radius: 999px; }
+
+        /* Form Card */
+        .hf-form-card { background: var(--ivory-surface); border: 1.5px solid var(--sand-divider); border-radius: 14px; padding: 1.6rem; }
+        .hf-field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 1rem; }
+        .hf-label { font-size: 0.85rem; font-weight: 700; color: var(--ink-heading); }
+        .hf-input { width: 100%; min-height: 46px; padding: 0.6rem 0.85rem; border-radius: 6px; border: 1.5px solid var(--sand-border); background: #FFFFFF; font: inherit; font-size: max(1rem, 1em); color: var(--ink-heading); }
+        .hf-input:focus { outline: none; border-color: var(--coffee-primary); box-shadow: 0 0 0 3px rgba(175,126,87,0.22); }
+        .hf-hint { margin: 0.25rem 0 0; padding: 0.55rem 0.75rem; border-radius: 6px; background: var(--parchment-light); border-inline-start: 3px solid var(--caramel-accent); font-size: 0.8rem; }
+        .hf-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0.7rem; }
+        .hf-preset-5 { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 0.4rem; margin-bottom: 0.75rem; }
+        .hf-radio-card { display: flex; align-items: center; gap: 0.45rem; padding: 0.65rem 0.8rem; min-height: 48px; border-radius: 6px; border: 1.5px solid var(--sand-border); background: #FFFFFF; font-size: 0.85rem; font-weight: 600; cursor: pointer; accent-color: var(--coffee-primary); }
+        .hf-errors { background: #FCECE8; color: #8E2C1E; border: 1px solid #E5B2A8; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; font-size: 0.84rem; }
+        .hf-receipt { background: #FFFFFF; border: 1.5px solid var(--caramel-accent); border-radius: 10px; padding: 1.35rem; margin-bottom: 1rem; }
+        .hf-receipt-rows { background: var(--parchment-light); border-radius: 6px; padding: 0.85rem; margin: 0.9rem 0; font-size: 0.84rem; display: grid; gap: 0.45rem; }
+        .hf-receipt-row { display: flex; justify-content: space-between; gap: 0.75rem; }
+        .hf-recent { background: var(--ivory-surface); border: 1px solid var(--sand-divider); border-radius: 10px; padding: 1.25rem; margin-top: 1.2rem; }
+        .hf-recent-row { display: flex; justify-content: space-between; gap: 0.75rem; padding-block: 0.6rem; border-bottom: 1px dashed var(--sand-divider); font-size: 0.84rem; }
+        .hf-recent-row:last-child { border-bottom: none; }
+
+        /* Partners */
+        .hf-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.55rem; margin-bottom: 1.85rem; }
+        .hf-filter { display: inline-flex; align-items: center; min-height: 42px; padding: 0.45rem 1rem; border-radius: 999px; border: 1.5px solid var(--sand-border); background: var(--parchment-light); font-size: 0.84rem; font-weight: 600; }
+        .hf-filter.is-active { background: var(--espresso-card); border-color: var(--espresso-card); color: var(--ink-on-dark); }
+        .hf-partners-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 1.1rem; }
+        .hf-partner-card { display: flex; flex-direction: column; justify-content: space-between; gap: 0.8rem; background: #FFFFFF; border: 1.5px solid var(--sand-divider); border-radius: 10px; padding: 1.1rem; transition: 0.16s ease; }
+        .hf-partner-card:hover { border-color: var(--saddle-cta); transform: translateY(-2px); }
+        .hf-partner-card.is-active { border-color: var(--coffee-primary); background: #FFFBF6; }
+        .hf-partner-logo { background: var(--parchment-light); border: 1px solid var(--sand-divider); border-radius: 6px; padding: 0.55rem; display: flex; justify-content: center; }
+        .hf-partner-svg { width: 100%; max-width: 176px; height: 50px; }
+        .hf-spotlight { margin-top: 1.5rem; background: var(--parchment-light); border: 1.5px solid var(--sand-border); border-radius: 14px; padding: 1.35rem; display: grid; grid-template-columns: 200px minmax(0,1fr) auto; align-items: center; gap: 1.25rem; }
+
+        /* Footer */
+        .hf-footer { background: var(--espresso-deep); color: var(--ink-on-dark-muted); padding-block: 2rem; font-size: 0.84rem; }
+        .hf-footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+
+        /* Responsive Breakpoints */
+        @@media (max-width: 1080px) {
+            .hf-strip { grid-template-columns: 1fr; }
+            .hf-card-trust { grid-template-columns: repeat(2, minmax(0,1fr)); row-gap: 1rem; }
+            .hf-trust-item:nth-child(2) { border-inline-end: none; }
+            .hf-partners-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+            .hf-spotlight { grid-template-columns: 1fr; }
+        }
+        @@media (max-width: 900px) {
+            .hf-nav { display: none; }
+            .hf-mobile-menu { display: block; }
+            .hf-hero-grid, .hf-don-grid { grid-template-columns: 1fr; }
+            .hf-impact-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+            .hf-preset-5 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+        }
+        @@media (max-width: 560px) {
+            .hf-container { width: calc(100% - 1.5rem); }
+            .hf-hide-sm { display: none; }
+            .hf-card-trust, .hf-impact-grid, .hf-grid-2, .hf-partners-grid { grid-template-columns: 1fr; }
+            .hf-trust-item { border-inline-end: none; border-bottom: 1px dashed var(--sand-border); padding-bottom: 0.85rem; }
+            .hf-trust-item:last-child { border-bottom: none; padding-bottom: 0; }
+            .hf-chip-row, .hf-preset-5 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+            .hf-hero-actions { flex-direction: column; }
+            .hf-hero-actions .hf-btn { width: 100%; }
+            .hf-form-card { padding: 1.2rem; }
+            .hf-prog-meta, .hf-receipt-row { flex-direction: column; gap: 0.15rem; }
+        }
+    </style>
+</head>
+<body>
+<div id="top" class="hf-root">
+    <!-- Top Bar -->
+    <div class="hf-top-bar">
+        <div class="hf-container hf-top-inner">
+            <div class="hf-top-group">
+                <span>&#9742; +92 300 1234567</span>
+                <span>&#9993; info@hopefoundation.org</span>
+            </div>
+            <div class="hf-top-group hf-hide-sm">
+                <span>Registered Humanitarian Trust</span>
+                <span>|</span>
+                <a href="#partners-section">Associated Partners (@allPartners.Count)</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="hf-header">
+        <div class="hf-container hf-header-inner">
+            <a href="#top" class="hf-brand">
+                <svg width="40" height="40" viewBox="0 0 48 48" fill="none" style="color:#69452A" aria-hidden="true">
+                    <path d="M24 22.8C24 22.8 15.5 17.6 15.5 11.7C15.5 8.8 17.7 6.5 20.5 6.5C22.2 6.5 23.4 7.4 24 8.7C24.6 7.4 25.8 6.5 27.5 6.5C30.3 6.5 32.5 8.8 32.5 11.7C32.5 17.6 24 22.8 24 22.8Z" fill="currentColor" />
+                    <path d="M10 25C10 25 13 24 16 27.5L20 32.5C21.2 34 21.5 36.2 21.5 39H14.5C11.5 36.2 9.5 32.6 9.5 28.5V25.5Z" fill="currentColor" opacity="0.88" />
+                    <path d="M38 25C38 25 35 24 32 27.5L28 32.5C26.8 34 26.5 36.2 26.5 39H33.5C36.5 36.2 38.5 32.6 38.5 28.5V25.5Z" fill="currentColor" opacity="0.88" />
+                </svg>
+                <span>
+                    <span class="hf-brand-title">HOPE FOUNDATION</span>
+                    <span class="hf-brand-sub hf-hide-sm">Be the reason of someone's smile</span>
+                </span>
+            </a>
+
+            <nav aria-label="Primary navigation">
+                <ul class="hf-nav">
+                    <li><a href="#top">Home</a></li>
+                    <li><a href="#causes-section">Concern Sections</a></li>
+                    <li><a href="#donation-section">Donate Now</a></li>
+                    <li><a href="#partners-section">Other Partners</a></li>
+                    <li><a href="#impact-section">Our Impact</a></li>
+                </ul>
+            </nav>
+
+            <div style="display:flex;align-items:center;gap:0.55rem;">
+                <a href="#donation-section" class="hf-btn hf-btn-coffee hf-hide-sm">DONATE NOW &#9829;</a>
+                <details class="hf-mobile-menu">
+                    <summary aria-label="Toggle navigation menu">&#9776;</summary>
+                    <nav class="hf-mobile-drawer" aria-label="Mobile navigation">
+                        <a href="#top">Home</a>
+                        <a href="#causes-section">Concern Sections</a>
+                        <a href="#donation-section">Donate Now</a>
+                        <a href="#partners-section">Other Partners</a>
+                        <a href="#impact-section">Our Impact</a>
+                    </nav>
+                </details>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Hero Section -->
+        <section class="hf-hero">
+            <div class="hf-container">
+                <div class="hf-hero-grid">
+                    <div>
+                        <p class="hf-hero-kicker">TOGETHER WE CAN</p>
+                        <h1 class="hf-hero-title">CHANGE LIVES</h1>
+                        <p class="hf-hero-sub">
+                            Your small donation can bring hope, smile and a better tomorrow for the needy — from
+                            <strong>Children Welfare Activity</strong> to dignified support for every <strong>Disabled Person</strong>.
+                        </p>
+                        <div class="hf-hero-actions">
+                            <a href="#donation-section" class="hf-btn hf-btn-saddle">DONATE NOW &#9829;</a>
+                            <a href="#causes-section" class="hf-btn hf-btn-outline">CHOOSE A CAUSE &rsaquo;</a>
+                        </div>
+                    </div>
+                    <div class="hf-photo-wrap">
+                        <img src="data:image/jpeg;base64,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" alt="Smiling children supported by Hope Foundation" width="720" height="405" fetchpriority="high" class="hf-photo" />
+                    </div>
+                </div>
+
+                <!-- 3-Panel Action & Trust Strip -->
+                <div class="hf-strip">
+                    <article class="hf-card-dark">
+                        <h2 style="margin:0;font-family:var(--font-serif);font-size:1.15rem;">MAKE A DIFFERENCE</h2>
+                        <p style="margin:0;font-size:0.85rem;color:var(--ink-on-dark-muted);">Every act of generosity creates a lasting impact for families in need.</p>
+                        <a href="#donation-section" class="hf-btn hf-btn-caramel">DONATE NOW &#9829;</a>
+                    </article>
+
+                    <div class="hf-card-trust">
+                        <div class="hf-trust-item"><h3>100% TRUSTED</h3><p>Your donation reaches verified families.</p></div>
+                        <div class="hf-trust-item"><h3>TRANSPARENT</h3><p>Audited work across every project.</p></div>
+                        <div class="hf-trust-item"><h3>CHANGE LIVES</h3><p>Pick your exact concern section.</p></div>
+                        <div class="hf-trust-item"><h3>SECURE</h3><p>Instant verified donation receipt.</p></div>
+                    </div>
+
+                    <article class="hf-card-quick">
+                        <h2 style="margin:0;font-family:var(--font-serif);font-size:1.05rem;color:var(--ink-heading);">EVERY DONATION COUNTS</h2>
+                        <p style="margin:0;font-size:0.82rem;color:var(--ink-muted);">Choose amount and make an impact</p>
+                        <div class="hf-chip-row">
+                            @foreach (var amt in quickAmounts)
+                            {
+                                var isSel = Input.AmountPkr == amt;
+                                <a href="?category=@SelectedCategoryId&amount=@amt&sector=@Uri.EscapeDataString(ActiveSector)&partner=@SelectedPartnerId#donation-section"
+                                   class="hf-chip @(isSel ? "is-active" : "")">PKR @amt.ToString("N0")</a>
+                            }
+                        </div>
+                        <p style="margin:0;font-size:0.78rem;">Selected Cause: <strong>@selectedCategory.Name</strong></p>
+                        <a href="#donation-section" class="hf-btn hf-btn-saddle" style="width:100%;">PROCEED TO DONATE &#9829;</a>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Impact Stats Bar -->
+        <section id="impact-section" class="hf-impact" aria-label="Impact statistics">
+            <div class="hf-container hf-impact-grid">
+                <div><p class="hf-impact-num">@impact.Lives.ToString("N0")+</p><p class="hf-impact-lbl">Lives Impacted</p></div>
+                <div><p class="hf-impact-num">@impact.Projects.ToString("N0")+</p><p class="hf-impact-lbl">Projects Completed</p></div>
+                <div><p class="hf-impact-num">@impact.Donors.ToString("N0")+</p><p class="hf-impact-lbl">Donors Worldwide</p></div>
+                <div><p class="hf-impact-num">@impact.Areas+</p><p class="hf-impact-lbl">Areas We Serve</p></div>
+            </div>
+        </section>
+
+        <!-- REQUIREMENT 1: Donation & Concern Category Section -->
+        <section id="donation-section" class="hf-sec-parchment" aria-labelledby="don-heading">
+            <div class="hf-container">
+                <div class="hf-sec-head">
+                    <p class="hf-eyebrow">DIRECT WELFARE GIVING</p>
+                    <h2 id="don-heading" class="hf-sec-title">Select Your Concern Section &amp; Donate</h2>
+                    <p class="hf-sec-lead">
+                        Choose your concern category — including <strong>Children Welfare Activity</strong>, <strong>Disabled Person</strong>,
+                        or any other welfare cause — before paying.
+                    </p>
+                </div>
+
+                <div class="hf-don-grid">
+                    <!-- Concern Categories List -->
+                    <div id="causes-section">
+                        <h3 class="hf-col-title">1. Concern Categories (@categories.Count)</h3>
+                        <div class="hf-cause-list">
+                            @foreach (var cat in categories)
+                            {
+                                var isSel = cat.Id.Equals(SelectedCategoryId, StringComparison.OrdinalIgnoreCase);
+                                <a href="?category=@cat.Id&amount=@Input.AmountPkr&sector=@Uri.EscapeDataString(ActiveSector)&partner=@SelectedPartnerId#donation-section"
+                                   class="hf-cause-card @(isSel ? "is-active" : "")">
+                                    <div class="hf-cause-top">
+                                        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.45rem;">
+                                            <span class="hf-cause-name">@cat.Name</span>
+                                            <span class="hf-tag">@cat.ShortTag</span>
+                                        </div>
+                                        <span class="hf-badge">@(isSel ? "✓ Selected" : "Select")</span>
+                                    </div>
+                                    <p class="hf-cause-desc">@cat.Description</p>
+                                    <div class="hf-prog-meta">
+                                        <span>Raised: <strong>PKR @cat.RaisedAmountPkr.ToString("N0")</strong></span>
+                                        <span>Goal: PKR @cat.TargetAmountPkr.ToString("N0") (@cat.ProgressPercent%)</span>
+                                    </div>
+                                    <progress class="hf-prog" value="@cat.ProgressPercent" max="100">@cat.ProgressPercent%</progress>
+                                </a>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Payment & Donation Form -->
+                    <div>
+                        <div class="hf-form-card">
+                            <h3 class="hf-col-title">2. Complete Your Donation</h3>
+
+                            @if (ConfirmedReceipt is not null)
+                            {
+                                <div class="hf-receipt" role="status" aria-live="polite">
+                                    <span style="display:inline-block;padding:0.2rem 0.65rem;border-radius:999px;background:#EAF4EC;color:#2A5B36;font-size:0.78rem;font-weight:700;">&#10003; Donation Confirmed</span>
+                                    <h4 style="margin:0.5rem 0 0.3rem;font-family:var(--font-serif);font-size:1.3rem;color:var(--ink-heading);">Thank you, @ConfirmedReceipt.DonorDisplayName!</h4>
+                                    <p style="margin:0;font-size:0.9rem;">
+                                        Your @ConfirmedReceipt.Frequency.ToLowerInvariant() gift of <strong>PKR @ConfirmedReceipt.AmountPkr.ToString("N0")</strong>
+                                        has been allocated to <strong>@ConfirmedReceipt.CategoryName</strong>@(!string.IsNullOrWhiteSpace(ConfirmedReceipt.CustomConcern) ? $" ({ConfirmedReceipt.CustomConcern})" : "").
+                                    </p>
+                                    <div class="hf-receipt-rows">
+                                        <div class="hf-receipt-row"><span>Reference ID</span><strong><code>@ConfirmedReceipt.ReferenceNumber</code></strong></div>
+                                        <div class="hf-receipt-row"><span>Concern Section</span><strong>@ConfirmedReceipt.CategoryName</strong></div>
+                                        <div class="hf-receipt-row"><span>Payment Channel</span><strong>@ConfirmedReceipt.PaymentMethod</strong></div>
+                                        <div class="hf-receipt-row"><span>Receipt Email</span><strong>@ConfirmedReceipt.DonorEmail</strong></div>
+                                    </div>
+                                    <a href="?category=@SelectedCategoryId#donation-section" class="hf-btn hf-btn-coffee" style="width:100%;">Make Another Donation</a>
+                                </div>
+                            }
+
+                            @if (ValidationErrors.Count > 0)
+                            {
+                                <div class="hf-errors" role="alert">
+                                    <strong>Please fix the following:</strong>
+                                    <ul style="margin:0.35rem 0 0;padding-left:1.2rem;">
+                                        @foreach (var err in ValidationErrors)
+                                        {
+                                            <li>@err</li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
+
+                            <form method="post" action="#donation-section">
+                                @Html.AntiForgeryToken()
+                                <div class="hf-field">
+                                    <label for="concern-select" class="hf-label">Concern Section / Category *</label>
+                                    <select id="concern-select" name="Input.CategoryId" class="hf-input" required>
+                                        @foreach (var cat in categories)
+                                        {
+                                            <option value="@cat.Id" selected="@(cat.Id.Equals(SelectedCategoryId, StringComparison.OrdinalIgnoreCase))">@cat.Name (@cat.ShortTag)</option>
+                                        }
+                                    </select>
+                                    <p class="hf-hint"><strong>Impact:</strong> @selectedCategory.ImpactNote</p>
+                                </div>
+
+                                <div class="hf-field">
+                                    <label for="custom-concern" class="hf-label">Custom Concern (Required if "Other Welfare Cause" selected)</label>
+                                    <input id="custom-concern" name="Input.CustomConcern" type="text" value="@Input.CustomConcern"
+                                           placeholder="e.g. Winter Blankets Drive, Widow Support" class="hf-input" />
+                                </div>
+
+                                <div class="hf-field">
+                                    <span class="hf-label">Donation Frequency</span>
+                                    <div class="hf-grid-2">
+                                        <label class="hf-radio-card">
+                                            <input type="radio" name="Input.Frequency" value="One-Time" checked="@(Input.Frequency == "One-Time")" /> One-Time
+                                        </label>
+                                        <label class="hf-radio-card">
+                                            <input type="radio" name="Input.Frequency" value="Monthly" checked="@(Input.Frequency == "Monthly")" /> Monthly
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="hf-field">
+                                    <span class="hf-label">Quick Select Amount (PKR)</span>
+                                    <div class="hf-preset-5">
+                                        @foreach (var amt in presetAmounts)
+                                        {
+                                            <a href="?category=@SelectedCategoryId&amount=@amt&sector=@Uri.EscapeDataString(ActiveSector)&partner=@SelectedPartnerId#donation-section"
+                                               class="hf-chip @(Input.AmountPkr == amt ? "is-active" : "")">PKR @amt.ToString("N0")</a>
+                                        }
+                                    </div>
+                                    <label for="amount-input" class="hf-label">Donation Amount (PKR) *</label>
+                                    <input id="amount-input" name="Input.AmountPkr" type="number" min="100" step="100" value="@Input.AmountPkr" required class="hf-input" />
+                                </div>
+
+                                <div class="hf-field">
+                                    <span class="hf-label">Payment Method</span>
+                                    <div class="hf-grid-2">
+                                        @foreach (var pm in paymentMethods)
+                                        {
+                                            <label class="hf-radio-card">
+                                                <input type="radio" name="Input.PaymentMethod" value="@pm.Label" checked="@(Input.PaymentMethod == pm.Label)" />
+                                                <span>@pm.Label</span>
+                                            </label>
+                                        }
+                                    </div>
+                                </div>
+
+                                <div class="hf-grid-2">
+                                    <div class="hf-field">
+                                        <label for="donor-name" class="hf-label">Full Name *</label>
+                                        <input id="donor-name" name="Input.DonorName" type="text" value="@Input.DonorName" autocomplete="name" required placeholder="Muhammad Ali" class="hf-input" />
+                                    </div>
+                                    <div class="hf-field">
+                                        <label for="donor-phone" class="hf-label">Phone / Mobile *</label>
+                                        <input id="donor-phone" name="Input.DonorPhone" type="tel" value="@Input.DonorPhone" autocomplete="tel" required placeholder="+92 300 1234567" class="hf-input" />
+                                    </div>
+                                </div>
+
+                                <div class="hf-field">
+                                    <label for="donor-email" class="hf-label">Email Address (for Receipt) *</label>
+                                    <input id="donor-email" name="Input.DonorEmail" type="email" value="@Input.DonorEmail" autocomplete="email" required placeholder="name@example.com" class="hf-input" />
+                                </div>
+
+                                <div class="hf-field">
+                                    <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.85rem;cursor:pointer;">
+                                        <input type="checkbox" name="Input.IsAnonymous" value="true" checked="@Input.IsAnonymous" style="width:18px;height:18px;accent-color:#69452A;" />
+                                        <span>Display my name as Anonymous in recent donations</span>
+                                    </label>
+                                </div>
+
+                                <button type="submit" class="hf-btn hf-btn-saddle" style="width:100%;min-height:52px;">
+                                    Donate PKR @Input.AmountPkr.ToString("N0") to @selectedCategory.Name &#9829;
+                                </button>
+                            </form>
+                        </div>
+
+                        <aside class="hf-recent">
+                            <h3 style="margin:0 0 0.65rem;font-family:var(--font-serif);font-size:1.1rem;color:var(--ink-heading);">Recent Verified Donations</h3>
+                            @foreach (var item in recentDonations)
+                            {
+                                <div class="hf-recent-row">
+                                    <div>
+                                        <strong>@item.DonorDisplayName</strong>
+                                        <div style="font-size:0.76rem;color:var(--ink-muted);">@item.CategoryName &middot; @item.PaymentMethod</div>
+                                    </div>
+                                    <div style="text-align:right;">
+                                        <strong style="color:var(--coffee-primary);">PKR @item.AmountPkr.ToString("N0")</strong>
+                                        <div style="font-size:0.72rem;color:var(--ink-muted);">@item.Frequency</div>
+                                    </div>
+                                </div>
+                            }
+                        </aside>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- REQUIREMENT 2: Other Partners Section -->
+        <section id="partners-section" class="hf-sec-ivory" aria-labelledby="partners-heading">
+            <div class="hf-container">
+                <div class="hf-sec-head">
+                    <p class="hf-eyebrow">OTHER PARTNERS &amp; ALLIANCES</p>
+                    <h2 id="partners-heading" class="hf-sec-title">Associated Companies Standing With Us</h2>
+                    <p class="hf-sec-lead">Various associated organizations partnering with Hope Foundation to expand welfare impact across every region.</p>
+                </div>
+
+                <div class="hf-filters" role="navigation" aria-label="Filter associated partners">
+                    @foreach (var grp in filterGroups)
+                    {
+                        var isAct = grp.Equals(ActiveSector, StringComparison.OrdinalIgnoreCase);
+                        <a href="?category=@SelectedCategoryId&amount=@Input.AmountPkr&sector=@Uri.EscapeDataString(grp)#partners-section"
+                           class="hf-filter @(isAct ? "is-active" : "")">@grp</a>
+                    }
+                </div>
+
+                <div class="hf-partners-grid">
+                    @foreach (var partner in filteredPartners)
+                    {
+                        var isSel = selectedPartner?.Id == partner.Id;
+                        <a href="?category=@SelectedCategoryId&amount=@Input.AmountPkr&sector=@Uri.EscapeDataString(ActiveSector)&partner=@partner.Id#partners-section"
+                           class="hf-partner-card @(isSel ? "is-active" : "")">
+                            <div>
+                                <div class="hf-partner-logo" role="img" aria-label="@partner.Name logo">@RenderPartnerLogo(partner.Id)</div>
+                                <div style="margin-top:0.75rem;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--saddle-cta);">@partner.Sector</div>
+                                <h3 style="margin:0.2rem 0 0.3rem;font-family:var(--font-serif);font-size:1.05rem;color:var(--ink-heading);">@partner.Name</h3>
+                                <p style="margin:0;font-size:0.82rem;color:var(--ink-muted);">@partner.Tagline</p>
+                            </div>
+                            <div style="padding-top:0.6rem;border-top:1px dashed var(--sand-divider);display:flex;justify-content:space-between;font-size:0.76rem;color:var(--ink-muted);">
+                                <span>Since @partner.PartnerSinceYear</span>
+                                <strong style="color:var(--coffee-primary);">@(isSel ? "Viewing" : "Details ›")</strong>
+                            </div>
+                        </a>
+                    }
+                </div>
+
+                @if (selectedPartner is not null)
+                {
+                    <article class="hf-spotlight">
+                        <div class="hf-partner-logo">@RenderPartnerLogo(selectedPartner.Id)</div>
+                        <div>
+                            <div style="font-size:0.76rem;font-weight:700;text-transform:uppercase;color:var(--saddle-cta);">@selectedPartner.Sector &middot; Partner Since @selectedPartner.PartnerSinceYear</div>
+                            <h3 style="margin:0.2rem 0 0.35rem;font-family:var(--font-serif);font-size:1.3rem;color:var(--ink-heading);">@selectedPartner.Name</h3>
+                            <p style="margin:0;font-size:0.9rem;">@selectedPartner.ContributionSummary</p>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                            <span style="font-size:0.8rem;color:var(--ink-muted);font-weight:600;">@selectedPartner.WebsiteDisplay</span>
+                            <a href="#donation-section" class="hf-btn hf-btn-coffee">Donate Alongside</a>
+                        </div>
+                    </article>
+                }
+            </div>
+        </section>
+    </main>
+
+    <footer class="hf-footer">
+        <div class="hf-container hf-footer-inner">
+            <div>
+                <strong style="font-family:var(--font-serif);font-size:1.05rem;color:var(--ink-on-dark);">HOPE FOUNDATION</strong>
+                <div>100% Pure ASP.NET Core Single-Page Module (Donation &amp; Other Partners)</div>
+            </div>
+            <div>&copy; @DateTime.UtcNow.Year Hope Foundation. All rights reserved.</div>
+        </div>
+    </footer>
+</div>
+</body>
+</html>
